@@ -150,10 +150,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
                     </div>
 
                     <!-- WhatsApp Button -->
+                    <?php
+                    // Prepare WhatsApp phone and message
+                    $wa_phone = preg_replace('/[^0-9]/', '', $order['no_telepon']);
+
+                    // Build product lines for the message
+                    $product_lines = [];
+                    foreach ($order_items as $it) {
+                        $product_name = trim($it['product_name']);
+                        $quantity = (int) $it['quantity'];
+                        $product_lines[] = $product_name . ' x ' . $quantity;
+                    }
+                    $products_text = implode("\n", $product_lines);
+
+                    // Basic fields
+                    $customer_name = trim($order['nama_lengkap']);
+                    $order_number = $order['order_number'];
+                    $status_text = ucfirst($order['status']);
+
+                    // Compose the message
+                    $wa_message = "Halo kak {$customer_name},\nDetail Orderan kamu\nNomor Pesanan : {$order_number}\nProduk : {$products_text}\nStatus : {$status_text}";
+                    ?>
+
                     <div class="p-6 bg-gradient-to-r from-green-500 to-emerald-600">
                         <div class="text-center">
                             <h3 class="text-white font-bold mb-3">Hubungi Customer</h3>
-                            <a href="https://wa.me/<?= preg_replace('/[^0-9]/', '', $order['no_telepon']) ?>"
+                            <a href="https://wa.me/<?= $wa_phone ?>?text=<?= rawurlencode($wa_message) ?>"
                                 target="_blank"
                                 class="bg-white text-green-600 px-6 py-3 rounded-xl font-semibold inline-flex items-center gap-2 hover:shadow-xl hover:scale-105 transition-all">
                                 <i class="fab fa-whatsapp text-xl"></i>
@@ -187,7 +209,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
                                     <tr>
                                         <td class="px-6 py-4">
                                             <div class="flex items-center gap-4">
-                                                <img src="<?= htmlspecialchars($item['product_image']) ?>"
+                                                <img src="../assets/<?= htmlspecialchars($item['product_image']) ?>"
                                                     alt="<?= htmlspecialchars($item['product_name']) ?>"
                                                     class="w-16 h-16 rounded-xl object-cover shadow-md">
                                                 <span class="font-semibold text-gray-800"><?= htmlspecialchars($item['product_name']) ?></span>
