@@ -26,20 +26,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $upload_result = upload_product_image($_FILES['image']);
 
         if ($upload_result['success']) {
-            $data = [
-                'nama' => $nama,
-                'deskripsi' => $deskripsi,
-                'harga' => $harga,
-                'image' => $upload_result['path'],
-                'rating' => $rating
-            ];
+            // Handle optional video upload
+            $video_path = null;
+            if (isset($_FILES['video']) && $_FILES['video']['error'] !== UPLOAD_ERR_NO_FILE) {
+                $video_result = upload_product_video($_FILES['video']);
+                if ($video_result['success']) {
+                    $video_path = $video_result['path'];
+                } else {
+                    $error = $video_result['message'];
+                }
+            }
 
-            if (create_product($data)) {
-                $_SESSION['success'] = 'Produk berhasil ditambahkan!';
-                header('Location: products.php');
-                exit;
+            if (!empty($error)) {
+                // prevent continuing if video upload failed
             } else {
-                $error = 'Gagal menambahkan produk!';
+                $data = [
+                    'nama' => $nama,
+                    'deskripsi' => $deskripsi,
+                    'harga' => $harga,
+                    'image' => $upload_result['path'],
+                    'video' => $video_path,
+                    'rating' => $rating
+                ];
+
+                if (create_product($data)) {
+                    $_SESSION['success'] = 'Produk berhasil ditambahkan!';
+                    header('Location: products.php');
+                    exit;
+                } else {
+                    $error = 'Gagal menambahkan produk!';
+                }
             }
         } else {
             $error = $upload_result['message'];
@@ -169,6 +185,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             </div>
                         </div>
 
+                        <!-- Video Upload (optional) -->
+                        <div>
+                            <label class=" text-gray-800 font-semibold mb-2 flex items-center gap-2">
+                                <i class="fas fa-video text-amber-600"></i>
+                                Video Produk (opsional)
+                            </label>
+                            <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-amber-600 transition-colors">
+                                <input type="file" name="video" id="video" accept="video/mp4,video/webm,video/ogg" class="hidden" onchange="previewVideo(event)">
+                                <label for="video" class="cursor-pointer">
+                                    <div id="preview-video-container" class="mb-4 hidden">
+                                        <video id="preview-video" class="max-w-full max-h-64 mx-auto rounded-xl shadow-lg" controls></video>
+                                    </div>
+                                    <div id="upload-video-placeholder">
+                                        <i class="fas fa-cloud-upload-alt text-5xl text-gray-400 mb-4 block"></i>
+                                        <p class="text-gray-600 font-semibold mb-2">Klik untuk upload video (opsional)</p>
+                                        <p class="text-gray-400 text-sm">MP4 / WEBM / OGG (Max 50MB)</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
                         <!-- Submit Buttons -->
                         <div class="flex gap-4 pt-4">
                             <button type="submit"
@@ -292,6 +329,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     document.getElementById('upload-placeholder').classList.add('hidden');
                 }
                 reader.readAsDataURL(file);
+            }
+        }
+
+        function previewVideo(event) {
+            const file = event.target.files[0];
+            if (file) {
+                // Validate file size (50MB)
+                if (file.size > 50000000) {
+                    alert('Ukuran video terlalu besar! Maksimal 50MB');
+                    event.target.value = '';
+                    return;
+                }
+
+                const allowedTypes = ['video/mp4', 'video/webm', 'video/ogg'];
+                if (!allowedTypes.includes(file.type)) {
+                    alert('Format video tidak didukung! Gunakan MP4/WEBM/OGG');
+                    event.target.value = '';
+                    return;
+                }
+
+                const url = URL.createObjectURL(file);
+                const video = document.getElementById('preview-video');
+                video.src = url;
+                document.getElementById('preview-video-container').classList.remove('hidden');
+                document.getElementById('upload-video-placeholder').classList.add('hidden');
             }
         }
     </script>

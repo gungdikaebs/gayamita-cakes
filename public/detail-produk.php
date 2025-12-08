@@ -24,10 +24,52 @@
     <div class="mx-auto px-4 py-20 max-w-5xl min-h-screen">
         <?php if ($product): ?>
             <div class="bg-white rounded-2xl shadow-lg overflow-hidden grid grid-cols-1 md:grid-cols-2 gap-6 p-6">
-                <!-- Gambar Produk -->
+                <!-- Media Carousel: Gambar + Video -->
                 <div class="flex items-center justify-center bg-gradient-to-br from-primary/10 to-white rounded-lg p-6">
-                    <img src="<?php echo (strpos($product['image'], 'http') === 0) ? $product['image'] : 'assets/' . $product['image']; ?>"
-                        alt="<?php echo htmlspecialchars($product['nama']); ?>" class="object-contain max-h-96 rounded-md shadow-md transition-transform hover:scale-105">
+                    <div class="media-carousel-detail w-full max-w-lg relative group">
+                        <?php
+                        $image_src = (strpos($product['image'], 'http') === 0) ? $product['image'] : 'assets/' . $product['image'];
+                        ?>
+                        <!-- Image Slide -->
+                        <div class="carousel-slide active">
+                            <img src="<?= $image_src ?>"
+                                alt="<?= htmlspecialchars($product['nama']) ?>"
+                                class="object-contain max-h-96 w-full rounded-md shadow-md">
+                        </div>
+
+                        <!-- Video Slide (if exists) -->
+                        <?php if (!empty($product['video'])): ?>
+                            <div class="carousel-slide">
+                                <video class="object-contain max-h-96 w-full rounded-md shadow-md"
+                                    muted
+                                    playsinline
+                                    preload="metadata"
+                                    loop
+                                    poster="<?= $image_src ?>">
+                                    <source src="<?= 'assets/' . htmlspecialchars($product['video']) ?>" type="video/mp4">
+                                    Your browser does not support the video tag.
+                                </video>
+                            </div>
+
+                            <!-- Navigation Buttons -->
+                            <button type="button" class="carousel-prev absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white rounded-full w-10 h-10 flex items-center justify-center shadow-lg z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                                </svg>
+                            </button>
+                            <button type="button" class="carousel-next absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white rounded-full w-10 h-10 flex items-center justify-center shadow-lg z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                                </svg>
+                            </button>
+
+                            <!-- Slide Indicators -->
+                            <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+                                <span class="indicator active w-2.5 h-2.5 rounded-full bg-white shadow-md cursor-pointer transition-all"></span>
+                                <span class="indicator w-2.5 h-2.5 rounded-full bg-white/50 shadow-md cursor-pointer transition-all"></span>
+                            </div>
+                        <?php endif; ?>
+                    </div>
                 </div>
 
                 <!-- Detail Produk -->
@@ -35,7 +77,7 @@
                     <div>
                         <h1 class="text-3xl md:text-4xl font-extrabold text-gray-800 mb-2"><?php echo htmlspecialchars($product['nama']); ?></h1>
 
-                        <div class="flex items-center gap-4 mb-4">
+                        <div class="flex justify-between gap-4 mb-4">
                             <div class="text-2xl md:text-3xl font-bold text-gray-900">Rp <?php echo number_format($product['harga'], 0, ',', '.'); ?></div>
                             <div class="flex items-center text-sm text-gray-500 bg-gray-50 px-3 py-1 rounded-full shadow-sm">
                                 <span class="text-yellow-400 mr-2">
@@ -122,6 +164,151 @@
         <?php endif; ?>
     </div>
 </main>
+
+<style>
+    .media-carousel-detail .carousel-slide {
+        display: none;
+    }
+
+    .media-carousel-detail .carousel-slide.active {
+        display: block;
+    }
+
+    .indicator {
+        transition: all 0.3s ease;
+    }
+
+    .indicator.active {
+        background-color: white !important;
+        transform: scale(1.3);
+    }
+
+    .indicator:hover {
+        transform: scale(1.2);
+        background-color: white !important;
+    }
+</style>
+
+<script>
+    // Carousel for detail page - Tokopedia/Shopee Style
+    (function() {
+        const carousel = document.querySelector('.media-carousel-detail');
+        if (!carousel) return;
+
+        const slides = Array.from(carousel.querySelectorAll('.carousel-slide'));
+        const indicators = Array.from(carousel.querySelectorAll('.indicator'));
+        const prevBtn = carousel.querySelector('.carousel-prev');
+        const nextBtn = carousel.querySelector('.carousel-next');
+
+        if (slides.length <= 1) return; // Skip if no video
+
+        let currentIndex = 0;
+        let autoplayInterval = null;
+
+        function showSlide(index) {
+            // Hide all slides
+            slides.forEach(slide => {
+                slide.classList.remove('active');
+                const video = slide.querySelector('video');
+                if (video) {
+                    video.pause();
+                    video.currentTime = 0;
+                }
+            });
+
+            // Update indicators
+            indicators.forEach(ind => ind.classList.remove('active'));
+
+            // Show current slide
+            slides[index].classList.add('active');
+            if (indicators[index]) {
+                indicators[index].classList.add('active');
+            }
+
+            // Play video if current slide has video
+            const currentVideo = slides[index].querySelector('video');
+            if (currentVideo) {
+                currentVideo.play().catch(() => {});
+            }
+
+            currentIndex = index;
+        }
+
+        function nextSlide() {
+            const next = (currentIndex + 1) % slides.length;
+            showSlide(next);
+        }
+
+        function prevSlide() {
+            const prev = (currentIndex - 1 + slides.length) % slides.length;
+            showSlide(prev);
+        }
+
+        // Navigation buttons
+        if (prevBtn) {
+            prevBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                prevSlide();
+                resetAutoplay();
+            });
+        }
+
+        if (nextBtn) {
+            nextBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                nextSlide();
+                resetAutoplay();
+            });
+        }
+
+        // Indicator clicks
+        indicators.forEach((indicator, index) => {
+            indicator.addEventListener('click', (e) => {
+                e.preventDefault();
+                showSlide(index);
+                resetAutoplay();
+            });
+        });
+
+        // Hover behavior
+        carousel.addEventListener('mouseenter', () => {
+            const currentVideo = slides[currentIndex].querySelector('video');
+            if (currentVideo) {
+                currentVideo.play().catch(() => {});
+            } else {
+                // Auto-advance for images
+                autoplayInterval = setInterval(nextSlide, 3000);
+            }
+        });
+
+        carousel.addEventListener('mouseleave', () => {
+            // Pause all videos
+            slides.forEach(slide => {
+                const video = slide.querySelector('video');
+                if (video) video.pause();
+            });
+
+            // Clear autoplay
+            if (autoplayInterval) {
+                clearInterval(autoplayInterval);
+                autoplayInterval = null;
+            }
+        });
+
+        function resetAutoplay() {
+            if (autoplayInterval) {
+                clearInterval(autoplayInterval);
+                const currentVideo = slides[currentIndex].querySelector('video');
+                if (!currentVideo) {
+                    autoplayInterval = setInterval(nextSlide, 3000);
+                }
+            }
+        }
+
+        // Initialize - show first slide
+        showSlide(0);
+    })();
+</script>
 
 <script>
     const qtyInput = document.getElementById('qty-input');

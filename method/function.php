@@ -492,15 +492,16 @@ function get_product_by_id($id)
 function create_product($data)
 {
     global $conn;
-
-    $sql = "INSERT INTO products (nama, deskripsi, harga, image,rating) 
-            VALUES (:nama, :deskripsi, :harga, :image, :rating)";
+    $sql = "INSERT INTO products (nama, deskripsi, harga, image, video, rating) 
+            VALUES (:nama, :deskripsi, :harga, :image, :video, :rating)";
 
     $stmt = $conn->prepare($sql);
     $stmt->bindParam(':nama', $data['nama']);
     $stmt->bindParam(':deskripsi', $data['deskripsi']);
     $stmt->bindParam(':harga', $data['harga']);
     $stmt->bindParam(':image', $data['image']);
+    // video may be null
+    $stmt->bindParam(':video', $data['video']);
     $stmt->bindParam(':rating', $data['rating']);
     return $stmt->execute();
 }
@@ -508,12 +509,12 @@ function create_product($data)
 function update_product($id, $data)
 {
     global $conn;
-
     $sql = "UPDATE products 
             SET nama = :nama, 
                 deskripsi = :deskripsi, 
                 harga = :harga, 
                 image = :image, 
+                video = :video,
                 rating = :rating
             WHERE id = :id";
 
@@ -523,6 +524,8 @@ function update_product($id, $data)
     $stmt->bindParam(':deskripsi', $data['deskripsi']);
     $stmt->bindParam(':harga', $data['harga']);
     $stmt->bindParam(':image', $data['image']);
+    // video may be null
+    $stmt->bindParam(':video', $data['video']);
     $stmt->bindParam(':rating', $data['rating']);
     return $stmt->execute();
 }
@@ -545,6 +548,13 @@ function delete_product($id)
             $image_path = __DIR__ . '/../assets/' . $product['image'];
             if (file_exists($image_path)) {
                 unlink($image_path);
+            }
+        }
+        // Delete video file if exists
+        if ($product && !empty($product['video'])) {
+            $video_path = __DIR__ . '/../assets/' . $product['video'];
+            if (file_exists($video_path)) {
+                unlink($video_path);
             }
         }
         return true;
@@ -588,6 +598,41 @@ function upload_product_image($file)
         return [
             'success' => true,
             'path' => 'images/product/' . $new_filename
+        ];
+    } else {
+        return ['success' => false, 'message' => 'Gagal upload file!'];
+    }
+}
+
+function upload_product_video($file)
+{
+    $target_dir = __DIR__ . "/../assets/videos/product/";
+
+    // Create directory if not exists
+    if (!file_exists($target_dir)) {
+        mkdir($target_dir, 0777, true);
+    }
+
+    $file_extension = strtolower(pathinfo($file["name"], PATHINFO_EXTENSION));
+    $new_filename = uniqid('product_vid_') . '.' . $file_extension;
+    $target_file = $target_dir . $new_filename;
+
+    // Check file size (max 50MB)
+    if ($file["size"] > 50000000) {
+        return ['success' => false, 'message' => 'Ukuran file terlalu besar! Max 50MB'];
+    }
+
+    // Allow certain file formats
+    $allowed_extensions = ["mp4", "webm", "ogg"];
+    if (!in_array($file_extension, $allowed_extensions)) {
+        return ['success' => false, 'message' => 'Format file tidak didukung! Gunakan MP4, WEBM, atau OGG'];
+    }
+
+    // Upload file
+    if (move_uploaded_file($file["tmp_name"], $target_file)) {
+        return [
+            'success' => true,
+            'path' => 'videos/product/' . $new_filename
         ];
     } else {
         return ['success' => false, 'message' => 'Gagal upload file!'];

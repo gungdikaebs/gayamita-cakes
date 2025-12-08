@@ -29,8 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($nama) || empty($deskripsi) || $harga <= 0) {
         $error = 'Semua field harus diisi dengan benar!';
     } else {
-        // Check if new image uploaded
+        // Keep old media by default
         $image_path = $product['image']; // Keep old image by default
+        $video_path = isset($product['video']) ? $product['video'] : null; // Keep old video by default
 
         if (isset($_FILES['image']) && $_FILES['image']['error'] !== UPLOAD_ERR_NO_FILE) {
             // Upload new image
@@ -48,12 +49,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
+        // Check if new video uploaded
+        if (isset($_FILES['video']) && $_FILES['video']['error'] !== UPLOAD_ERR_NO_FILE) {
+            $video_result = upload_product_video($_FILES['video']);
+            if ($video_result['success']) {
+                // delete old video
+                if (!empty($video_path)) {
+                    $old_video = __DIR__ . '/../assets/' . $video_path;
+                    if (file_exists($old_video)) unlink($old_video);
+                }
+                $video_path = $video_result['path'];
+            } else {
+                $error = $video_result['message'];
+            }
+        }
+
         if (empty($error)) {
             $data = [
                 'nama' => $nama,
                 'deskripsi' => $deskripsi,
                 'harga' => $harga,
                 'image' => $image_path,
+                'video' => $video_path,
                 'rating' => $rating
             ];
 
@@ -166,6 +183,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
 
+                <!-- Current Video Preview -->
+                <?php if (!empty($product['video'])): ?>
+                    <div>
+                        <label class="block text-gray-800 font-semibold mb-2">Video Saat Ini</label>
+                        <div class="mb-4">
+                            <video width="320" height="180" controls class="rounded-xl shadow-lg">
+                                <source src="../assets/<?= htmlspecialchars($product['video']) ?>" type="video/mp4">
+                                Browser Anda tidak mendukung pemutaran video.
+                            </video>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
                 <!-- Image Upload -->
                 <div>
                     <label class="block text-gray-800 font-semibold mb-2">Upload Gambar Baru (Opsional)</label>
@@ -179,6 +209,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <p class="text-gray-600 font-medium mb-1">Klik untuk upload gambar baru</p>
                             <p class="text-gray-400 text-sm">PNG, JPG, GIF, WEBP (Max 5MB)</p>
                             <p class="text-amber-600 text-xs mt-2">* Kosongkan jika tidak ingin mengubah gambar</p>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Video Upload (optional) -->
+                <div>
+                    <label class="block text-gray-800 font-semibold mb-2">Upload Video Baru (Opsional)</label>
+                    <div class="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-amber-600 transition-colors">
+                        <input type="file" name="video" id="video" accept="video/mp4,video/webm,video/ogg" class="hidden" onchange="previewVideo(event)">
+                        <label for="video" class="cursor-pointer">
+                            <div id="preview-video-container" class="mb-4 hidden">
+                                <video id="preview-video" class="max-w-xs mx-auto rounded-lg shadow-md" controls></video>
+                            </div>
+                            <i class="fas fa-cloud-upload-alt text-5xl text-gray-400 mb-3"></i>
+                            <p class="text-gray-600 font-medium mb-1">Klik untuk upload video baru</p>
+                            <p class="text-gray-400 text-sm">MP4 / WEBM / OGG (Max 50MB)</p>
+                            <p class="text-amber-600 text-xs mt-2">* Kosongkan jika tidak ingin mengubah video</p>
                         </label>
                     </div>
                 </div>
@@ -225,6 +272,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     document.getElementById('preview-container').classList.remove('hidden');
                 }
                 reader.readAsDataURL(file);
+            }
+        }
+
+        function previewVideo(event) {
+            const file = event.target.files[0];
+            if (file) {
+                // Validate file size (50MB)
+                if (file.size > 50000000) {
+                    alert('Ukuran video terlalu besar! Maksimal 50MB');
+                    event.target.value = '';
+                    return;
+                }
+
+                const allowedTypes = ['video/mp4', 'video/webm', 'video/ogg'];
+                if (!allowedTypes.includes(file.type)) {
+                    alert('Format video tidak didukung! Gunakan MP4/WEBM/OGG');
+                    event.target.value = '';
+                    return;
+                }
+
+                const url = URL.createObjectURL(file);
+                const video = document.getElementById('preview-video');
+                video.src = url;
+                document.getElementById('preview-video-container').classList.remove('hidden');
             }
         }
     </script>

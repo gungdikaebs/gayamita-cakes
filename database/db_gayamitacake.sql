@@ -156,7 +156,8 @@ CREATE TABLE `products` (
   `harga` varchar(20) COLLATE utf8mb4_general_ci NOT NULL,
   `deskripsi` text COLLATE utf8mb4_general_ci NOT NULL,
   `rating` decimal(10,0) DEFAULT NULL,
-  `image` varchar(100) COLLATE utf8mb4_general_ci NOT NULL
+  `image` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
+  `video` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
